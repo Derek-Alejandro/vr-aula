@@ -62,7 +62,9 @@ export function crearObjetos(escena, fisica) {
   return CATALOGO.flatMap((forma) => {
     return Array.from({ length: 5 }, (_, i) => {
       const { geometria, colisionador, base, radio } = recursosFigura(forma);
-      const id = forma.id + '-' + String(i + 1).padStart(2, '0');
+      const numero = String(i + 1).padStart(2, '0');
+      const id = forma.id + '-' + numero;
+      const codigo = forma.prefijoCodigo + '-' + numero;
       const material = new THREE.MeshStandardMaterial({ color: forma.color, roughness: 0.48, metalness: 0.12 });
       const malla = new THREE.Mesh(geometria, material);
       malla.name = forma.nombre + ' ' + (i + 1);
@@ -76,7 +78,8 @@ export function crearObjetos(escena, fisica) {
       });
       fisica.mundo.addBody(cuerpo);
       return {
-        id, categoria: forma.id, recipienteId: 'recipiente-' + forma.id,
+      id, categoria: forma.id, recipienteId: 'recipiente-' + forma.id,
+        codigo, idContenedorEsperado: forma.idContenedor,
         malla, cuerpo, colisionador, base, radio, masa: forma.masa, origen: null,
         get estadoFisico() {
           return cuerpo.sleepState === Body.SLEEPING ? 'reposo' : 'activo';

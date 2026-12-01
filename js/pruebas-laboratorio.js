@@ -105,6 +105,37 @@ export function ejecutarPruebasLaboratorio() {
     exigir(fisica.mundo.bodies.length === 29, 'El reinicio duplicó cuerpos');
   });
 
+  verificar('Contrato externo de figuras y contenedores', () => {
+    const contrato = [
+      ['esfera', 'ESF', 1], ['cubo', 'CUB', 2],
+      ['piramide', 'PIR', 3], ['prisma', 'HEX', 4],
+    ];
+    exigir(lab.piezas.length === 20 && new Set(lab.piezas.map(({ categoria }) => categoria)).size === 4,
+      'Se esperan veinte piezas repartidas en cuatro categorías');
+    exigir(lab.recipientes.length === 4, 'Se esperan cuatro recipientes');
+    exigir(new Set(lab.piezas.map(({ codigo }) => codigo)).size === 20, 'Los códigos externos deben ser únicos');
+    for (const [categoria, prefijo, idContenedor] of contrato) {
+      const piezas = lab.piezas.filter((pieza) => pieza.categoria === categoria);
+      const recipiente = lab.recipientes.find((recipiente) => recipiente.categoria === categoria);
+      exigir(piezas.length === 5 && recipiente?.idContenedor === idContenedor,
+        'Inventario o contenedor incorrecto para ' + categoria);
+      for (let i = 1; i <= 5; i++) {
+        const numero = String(i).padStart(2, '0');
+        const pieza = lab.piezasPorId.get(categoria + '-' + numero);
+        exigir(pieza?.codigo === prefijo + '-' + numero && pieza.idContenedorEsperado === idContenedor
+          && pieza.recipienteId === recipiente.id && pieza.malla.userData.id === pieza.id,
+        'Identificación incorrecta para ' + categoria + '-' + numero);
+      }
+    }
+    const codigos = () => JSON.stringify(lab.piezas.map(({ id, codigo }) => [id, codigo]));
+    const inicial = codigos();
+    exigir(lab.probarCaida() && lab.comenzar(1000), 'No se pudo probar la redistribución de inicio');
+    exigir(codigos() === inicial, 'Comenzar cambió los códigos al reponer la distribución');
+    const distribucion = firma();
+    lab.reiniciar();
+    exigir(firma() !== distribucion && codigos() === inicial, 'Reiniciar debe cambiar la distribución y conservar los códigos');
+  });
+
   verificar('Paso fijo, salto de tiempo y reanudación', () => {
     fisica.interrumpir();
     const antes = fisica.mundo.stepnumber;

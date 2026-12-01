@@ -51,8 +51,8 @@ export const MESAS = Object.freeze([
 ]);
 
 export const CATALOGO = Object.freeze([
-  { id: 'esfera', nombre: 'Esfera', simbolo: '●', color: 0x46dfee, ancho: 0.12, alto: 0.12, masa: 0.10 },
-  { id: 'cubo', nombre: 'Cubo', simbolo: '■', color: 0xffb747, ancho: 0.12, alto: 0.12, masa: 0.14 },
-  { id: 'piramide', nombre: 'Pirámide', simbolo: '▲', color: 0xf45cc7, ancho: 0.13, alto: 0.14, masa: 0.08 },
-  { id: 'prisma', nombre: 'Prisma hexagonal', simbolo: '⬢', color: 0xb190ff, ancho: 0.13, alto: 0.12, masa: 0.12 },
+  { id: 'esfera', prefijoCodigo: 'ESF', idContenedor: 1, nombre: 'Esfera', simbolo: '●', color: 0x46dfee, ancho: 0.12, alto: 0.12, masa: 0.10 },
+  { id: 'cubo', prefijoCodigo: 'CUB', idContenedor: 2, nombre: 'Cubo', simbolo: '■', color: 0xffb747, ancho: 0.12, alto: 0.12, masa: 0.14 },
+  { id: 'piramide', prefijoCodigo: 'PIR', idContenedor: 3, nombre: 'Pirámide', simbolo: '▲', color: 0xf45cc7, ancho: 0.13, alto: 0.14, masa: 0.08 },
+  { id: 'prisma', prefijoCodigo: 'HEX', idContenedor: 4, nombre: 'Prisma hexagonal', simbolo: '⬢', color: 0xb190ff, ancho: 0.13, alto: 0.12, masa: 0.12 },
 ]);

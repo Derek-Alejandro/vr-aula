@@ -95,7 +95,8 @@ export function crearMobiliario(escena, fisica) {
       new THREE.Vector3().copy(interior.min), new THREE.Vector3().copy(interior.max),
     ).applyMatrix4(matrizRecipiente);
     recipientes.push({
-      id: 'recipiente-' + categoria.id, categoria: categoria.id, mesaId: mesa.id, cuerpo, material, interior, volumen,
+      id: 'recipiente-' + categoria.id, idContenedor: categoria.idContenedor,
+      categoria: categoria.id, mesaId: mesa.id, cuerpo, material, interior, volumen,
     });
   }
   return { piso, pisoVisual, cuadricula, cuerposMesas, recipientes, superficies };
