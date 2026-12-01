@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080f1d">
-  <meta name="description" content="NEXUS XR 3.2, laboratorio inmersivo de clasificación geométrica con física para Meta Quest 3.">
-  <title>NEXUS XR 3.2 — Interacción virtual</title>
+  <meta name="description" content="NEXUS XR 3.3, laboratorio inmersivo de clasificación geométrica con monitoreo remoto.">
+  <title>NEXUS XR 3.3 — Monitoreo remoto</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
@@ -18,24 +18,31 @@
         "three": "./assets/vendor/three@0.183.0/build/three.module.js",
         "three/addons/": "./assets/vendor/three@0.183.0/examples/jsm/",
         "cannon-es": "./assets/vendor/cannon-es@0.20.0/dist/cannon-es.js",
-        "./js/agarre.js": "./js/agarre.js?v=aula-3",
-        "./js/ambiente.js": "./js/ambiente.js?v=aula-3",
-        "./js/audio.js": "./js/audio.js?v=aula-3",
-        "./js/clasificacion.js": "./js/clasificacion.js?v=aula-3",
-        "./js/config.js": "./js/config.js?v=aula-3",
-        "./js/coordenadas-mesa.js": "./js/coordenadas-mesa.js?v=aula-3",
-        "./js/distribucion.js": "./js/distribucion.js?v=aula-3",
-        "./js/escena.js": "./js/escena.js?v=aula-3",
-        "./js/fisica.js": "./js/fisica.js?v=aula-3",
-        "./js/interaccion.js": "./js/interaccion.js?v=aula-3",
-        "./js/laboratorio.js": "./js/laboratorio.js?v=aula-3",
-        "./js/main.js": "./js/main.js?v=aula-3",
-        "./js/mobiliario.js": "./js/mobiliario.js?v=aula-3",
-        "./js/objetos.js": "./js/objetos.js?v=aula-3",
-        "./js/panel-vr.js": "./js/panel-vr.js?v=aula-3",
-        "./js/portada.js": "./js/portada.js?v=aula-3",
-        "./js/pruebas-laboratorio.js": "./js/pruebas-laboratorio.js?v=aula-3",
-        "./js/xr.js": "./js/xr.js?v=aula-3"
+        "./js/agarre.js": "./js/agarre.js?v=aula-33-rest",
+        "./js/ambiente.js": "./js/ambiente.js?v=aula-33-rest",
+        "./js/audio.js": "./js/audio.js?v=aula-33-rest",
+        "./js/clasificacion.js": "./js/clasificacion.js?v=aula-33-rest",
+        "./js/config.js": "./js/config.js?v=aula-33-rest",
+        "./js/coordenadas-mesa.js": "./js/coordenadas-mesa.js?v=aula-33-rest",
+        "./js/distribucion.js": "./js/distribucion.js?v=aula-33-rest",
+        "./js/escena.js": "./js/escena.js?v=aula-33-rest",
+        "./js/fisica.js": "./js/fisica.js?v=aula-33-rest",
+        "./js/interaccion.js": "./js/interaccion.js?v=aula-33-rest",
+        "./js/laboratorio.js": "./js/laboratorio.js?v=aula-33-rest",
+        "./js/main.js": "./js/main.js?v=aula-33-rest",
+        "./js/mobiliario.js": "./js/mobiliario.js?v=aula-33-rest",
+        "./js/objetos.js": "./js/objetos.js?v=aula-33-rest",
+        "./js/panel-vr.js": "./js/panel-vr.js?v=aula-33-rest",
+        "./js/portada.js": "./js/portada.js?v=aula-33-rest",
+        "./js/pruebas-laboratorio.js": "./js/pruebas-laboratorio.js?v=aula-33-rest",
+        "./js/xr.js": "./js/xr.js?v=aula-33-rest",
+        "./js/api/config-api.js": "./js/api/config-api.js?v=aula-33-rest",
+        "./js/api/cliente-api.js": "./js/api/cliente-api.js?v=aula-33-rest",
+        "./js/api/cola-eventos.js": "./js/api/cola-eventos.js?v=aula-33-rest",
+        "./js/api/gestion-intento.js": "./js/api/gestion-intento.js?v=aula-33-rest",
+        "./js/api/presentacion-api.js": "./js/api/presentacion-api.js?v=aula-33-rest",
+        "./js/pruebas-api/simulador.js": "./js/pruebas-api/simulador.js?v=aula-33-rest",
+        "./js/pruebas-api/pruebas.js": "./js/pruebas-api/pruebas.js?v=aula-33-rest"
       }
     }
   </script>
@@ -61,7 +68,7 @@
     <section class="simulator" aria-labelledby="titulo">
       <div class="simulator-bar">
         <div>
-          <p class="eyebrow">NEXUS XR 3.2 · Interacción virtual</p>
+          <p class="eyebrow">NEXUS XR 3.3 · Monitoreo remoto</p>
           <h1 id="titulo">Laboratorio Inmersivo de Clasificación Geométrica con Física</h1>
         </div>
         <button class="btn entry-button" id="entrar-vr" type="button" disabled aria-describedby="acceso-vr estado-xr">
@@ -90,6 +97,9 @@
         </figure>
       <div class="simulator-status">
         <p class="xr-status" id="estado-xr" role="status">Comprobando la compatibilidad con WebXR…</p>
+        <p class="xr-status" id="estado-rest" role="status">Conectando con el backend…</p>
+        <p class="entry-note" id="resumen-rest"></p>
+        <button class="btn fullscreen-button" type="button" id="sincronizar-rest" hidden>Sincronizar intento</button>
         <p class="entry-note" id="acceso-vr">El marcador admite manos o controles. Las figuras se manipulan con las manos.</p>
         <p class="xr-status" id="estado-recursos" role="status"></p>
       </div>

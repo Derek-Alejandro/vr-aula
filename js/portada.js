@@ -1,3 +1,13 @@
+import { textoEstadoREST, textoResumenOficial } from './api/presentacion-api.js';
+
+export function mostrarREST(estado, simulado) {
+  const indicador = document.querySelector('#estado-rest');
+  indicador.dataset.state = estado.estado;
+  indicador.textContent = (simulado ? 'API simulada · ' : '') + textoEstadoREST(estado);
+  document.querySelector('#resumen-rest').textContent = estado.oficial ? textoResumenOficial(estado.oficial) : '';
+  document.querySelector('#sincronizar-rest').hidden = !estado.recuperable;
+}
+
 export function mostrarCarga(estado, mensaje) {
   const indicador = document.querySelector('#estado-carga');
   indicador.dataset.state = estado;

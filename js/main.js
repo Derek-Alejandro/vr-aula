@@ -1,6 +1,7 @@
 import {
-  comprobarRecursosPortada, comprobarWebXR, mostrarCarga, mostrarXR, prepararPantallaCompleta,
+  comprobarRecursosPortada, comprobarWebXR, mostrarCarga, mostrarREST, mostrarXR, prepararPantallaCompleta,
 } from './portada.js';
+import { crearClienteApi } from './api/cliente-api.js';
 
 const boton = document.querySelector('#entrar-vr');
 const probarCaida = document.querySelector('#prueba-caida');
@@ -15,6 +16,7 @@ let revisionCompatibilidad = 0;
 let diagnosticoAnterior = '';
 const diagnosticoXR = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
   && new URLSearchParams(location.search).get('diagnosticoXR') === '1';
+const simularApi = diagnosticoXR && new URLSearchParams(location.search).get('apiSimulada') === '1';
 
 function agregarControlesDiagnostico() {
   const panel = document.createElement('fieldset');
@@ -99,7 +101,9 @@ async function iniciarVistaPrevia() {
   mostrarCarga('pending', 'Three.js y cannon-es cargados. Iniciando WebGL…');
 
   try {
-    vista = crearVistaPrevia(document.querySelector('#vista-previa'), informarCarga, informarXR, diagnosticoXR);
+    const api = simularApi ? (await import('./pruebas-api/simulador.js')).crearApiSimulada() : crearClienteApi();
+    vista = crearVistaPrevia(document.querySelector('#vista-previa'), informarCarga, informarXR,
+      diagnosticoXR, api, (estado) => mostrarREST(estado, simularApi));
     if (diagnosticoXR) agregarControlesDiagnostico();
     window.addEventListener('pagehide', (evento) => {
       if (!evento.persisted) void vista.liberar();
@@ -133,10 +137,10 @@ probarCaida.addEventListener('click', () => {
     ? 'Prueba iniciada con cuatro figuras.'
     : 'Redistribuye las figuras antes de repetir la prueba.';
 });
-reiniciarFisica.addEventListener('click', () => {
-  vista.reiniciar();
-  estadoFisica.textContent = 'Nueva distribución lista.';
+reiniciarFisica.addEventListener('click', async () => {
+  if (await vista.reiniciar()) estadoFisica.textContent = 'Nueva distribución lista.';
 });
+document.querySelector('#sincronizar-rest').addEventListener('click', () => void vista.ejecutarControl('sincronizar'));
 navigator.xr?.addEventListener('devicechange', () => void actualizarCompatibilidad());
 if (document.readyState === 'complete') comprobarRecursosPortada();
 else window.addEventListener('load', comprobarRecursosPortada, { once: true });

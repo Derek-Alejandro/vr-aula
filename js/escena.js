@@ -12,6 +12,7 @@ import { crearAudio } from './audio.js';
 import { crearAgarres } from './agarre.js';
 import { AULA, CLASIFICACION, ESTACION, MESA } from './config.js';
 import { crearAmbiente } from './ambiente.js';
+import { crearGestionIntento } from './api/gestion-intento.js';
 
 const URL_AULA = new URL('../assets/models/salon_aula.glb', import.meta.url).href;
 
@@ -97,7 +98,7 @@ function liberarObjetos(raiz) {
   texturas.forEach((textura) => textura.dispose());
 }
 
-export function crearVistaPrevia(contenedor, informarCarga, informarXR, diagnosticoXR = false) {
+export function crearVistaPrevia(contenedor, informarCarga, informarXR, diagnosticoXR, api, informarREST) {
   const escena = new THREE.Scene();
   const ambienteOriginal = crearAmbiente();
   escena.add(ambienteOriginal);
@@ -134,6 +135,13 @@ export function crearVistaPrevia(contenedor, informarCarga, informarXR, diagnost
   let gestionandoXR = false;
   let interaccion;
   let destelloHasta = 0;
+  let xrVisible = false;
+  let accionEnCurso = false;
+  let cierrePendiente = null;
+  const gestion = crearGestionIntento(api, (estado) => {
+    informarREST(estado);
+    invalidar();
+  });
   const tamanoVista = new THREE.Vector2();
 
   function invalidar() {
@@ -191,14 +199,16 @@ export function crearVistaPrevia(contenedor, informarCarga, informarXR, diagnost
   }
 
   function actualizarVisibilidad(visible) {
+    xrVisible = visible;
     const ahora = performance.now();
-    if (visible) clasificacion.reanudar(ahora);
+    if (visible && !cierrePendiente) clasificacion.reanudar(ahora);
     else clasificacion.pausar(ahora);
     fisica.interrumpir();
     invalidar();
   }
 
   function informarDeposito(aviso) {
+    gestion.registrar(aviso);
     destelloHasta = performance.now() + CLASIFICACION.avisoMs;
     audio.reproducir(aviso.tipo);
     console.info('NEXUS XR · ' + aviso.texto, aviso.piezaId);
@@ -206,7 +216,7 @@ export function crearVistaPrevia(contenedor, informarCarga, informarXR, diagnost
 
   function actualizarIndicadores(tiempo) {
     const resumen = clasificacion.resumen(tiempo);
-    panel.mostrarActividad(resumen, clasificacion.categorias);
+    panel.mostrarActividad(resumen, clasificacion.categorias, gestion.vista(), accionEnCurso, api.simulado);
     const aviso = resumen.aviso;
     for (const recipiente of mobiliario.recipientes) {
       const orientacion = laboratorio.piezas.some((pieza) => pieza.recipienteId === recipiente.id && agarres.estaSujeta(pieza));
@@ -216,27 +226,51 @@ export function crearVistaPrevia(contenedor, informarCarga, informarXR, diagnost
     }
   }
 
-  function ejecutarControl(id, salir = xr.salir) {
+  async function ejecutarControl(id, salir = xr.salir) {
+    if (accionEnCurso || liberada) return false;
+    accionEnCurso = true;
+    invalidar();
     try {
       if (diagnosticoXR) console.info('[UI] Botón identificado', id);
-      if (id === 'salir-vr') {
-        actualizarVisibilidad(false);
-        const cierre = salir();
-        if (diagnosticoXR) {
-          if (!cierre) console.info('[UI] Salir de VR · sin sesión activa');
-          else void cierre.then((cerrada) => {
-            if (cerrada) console.info('[UI] Acción ejecutada', id);
-          });
+      if (id === 'comenzar' && !gestion.vista().recuperable && !cierrePendiente) {
+        if (clasificacion.estado !== 'lista') return false;
+        const desdeXR = gestionandoXR;
+        if (!await gestion.iniciar() || liberada) return false;
+        laboratorio.comenzar(performance.now());
+        if (desdeXR && !xrVisible) clasificacion.pausar(performance.now());
+      } else if (id === 'reiniciar' || id === 'salir-vr' || cierrePendiente) {
+        const control = ['reiniciar', 'salir-vr'].includes(id) ? id : cierrePendiente;
+        const activo = gestion.vista().oficial?.estado === 'EN_CURSO';
+        cierrePendiente = control;
+        clasificacion.pausar(performance.now());
+        interaccion.cancelarTodo('Agarre cancelado al cerrar el intento');
+        if (activo || gestion.vista().pendientes) {
+          if (!await gestion.cancelar() || liberada) return false;
         }
-        return;
+        if (control === 'reiniciar' || gestion.vista().oficial?.estado === 'CANCELADO') reiniciar();
+        cierrePendiente = null;
+        if (control === 'salir-vr' && gestionandoXR) {
+          actualizarVisibilidad(false);
+          if (await salir() === false) return false;
+        }
+      } else if (id === 'sincronizar' || id === 'comenzar') {
+        if (!await gestion.reconciliar()) return false;
       }
-      if (id === 'reiniciar') reiniciar();
-      if (id === 'comenzar' && !laboratorio.comenzar(performance.now())) return;
-      invalidar();
       if (diagnosticoXR) console.info('[UI] Acción ejecutada', id);
+      return true;
     } catch (error) {
       console.error('[UI] Error al ejecutar ' + id, error);
+      return false;
+    } finally {
+      accionEnCurso = false;
+      invalidar();
     }
+  }
+
+  function alRecuperarRed() {
+    if (gestion.vista().reintentoAutomatico) void ejecutarControl('sincronizar');
+    else if (gestion.vista().id && gestion.vista().estado === 'sin-conexion') void gestion.reconciliar();
+    else if (gestion.vista().id === null) void gestion.comprobar();
   }
 
   const xr = crearXR(renderer, escena, (salir) => {
@@ -288,7 +322,7 @@ export function crearVistaPrevia(contenedor, informarCarga, informarXR, diagnost
       if (frame) {
         escena.updateMatrixWorld();
         if (!xr.actualizar(frame)) return;
-        if (clasificacion.estado === 'pausa') clasificacion.reanudar(tiempo);
+        if (clasificacion.estado === 'pausa' && !cierrePendiente) clasificacion.reanudar(tiempo);
       }
       const hayMovimiento = laboratorio.paso(tiempo, agarres, informarDeposito);
       if (!frame && !necesitaRender && !hayMovimiento) return;
@@ -339,6 +373,8 @@ export function crearVistaPrevia(contenedor, informarCarga, informarXR, diagnost
   const observador = new ResizeObserver(redimensionar);
   observador.observe(contenedor);
   window.addEventListener('resize', redimensionar);
+  window.addEventListener('online', alRecuperarRed);
+  window.addEventListener('offline', gestion.indicarSinRed);
   document.addEventListener('visibilitychange', fisica.interrumpir);
   controles.addEventListener('change', invalidar);
   lienzo.addEventListener('webglcontextlost', perderContexto);
@@ -346,10 +382,11 @@ export function crearVistaPrevia(contenedor, informarCarga, informarXR, diagnost
   redimensionar();
   renderer.setAnimationLoop(renderizar);
   void cargarAula();
+  void gestion.comprobar();
 
   return {
     ejecutarControl,
-    reiniciar,
+    reiniciar: () => ejecutarControl('reiniciar'),
     probarCaida() {
       const iniciada = laboratorio.probarCaida();
       if (iniciada) invalidar();
@@ -362,8 +399,11 @@ export function crearVistaPrevia(contenedor, informarCarga, informarXR, diagnost
     },
     async liberar() {
       liberada = true;
+      gestion.liberar();
       observador.disconnect();
       window.removeEventListener('resize', redimensionar);
+      window.removeEventListener('online', alRecuperarRed);
+      window.removeEventListener('offline', gestion.indicarSinRed);
       document.removeEventListener('visibilitychange', fisica.interrumpir);
       controles.removeEventListener('change', invalidar);
       controles.dispose();

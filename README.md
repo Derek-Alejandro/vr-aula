@@ -1,4 +1,4 @@
-# NEXUS XR 3.2 — Interacción virtual
+# NEXUS XR 3.3 — Monitoreo remoto
 
 **Laboratorio Inmersivo de Clasificación Geométrica con Física**
 
@@ -6,9 +6,9 @@ El laboratorio tiene cuatro mesas, veinte figuras dinámicas y cuatro recipiente
 
 ## Ejecutar en Google Chrome con Live Server
 
-1. Abre la carpeta `nexus-xr-clasificacion-32` en Visual Studio Code.
-2. Abre `index.html` con **Open with Live Server** y visita en Google Chrome la dirección local que muestra la extensión.
-3. Espera el indicador **Three.js y cannon-es cargados · Simulación física activa**. Se requiere acceso a jsDelivr para Three.js 0.183.0, cannon-es 0.20.0 y Bootstrap 5.3.8.
+1. Abre la carpeta `nexus-xr-aula-inmersiva` en Visual Studio Code.
+2. Abre `index.html` con **Open with Live Server** y visita `http://127.0.0.1:5500/` o `http://localhost:5500/` en Chrome. Para practicar sin escrituras reales, activa el modo simulado de [PRUEBAS.md](./PRUEBAS.md).
+3. Espera **Aula cargada · Simulación física activa**. Three.js 0.183.0 y cannon-es 0.20.0 son locales. Bootstrap 5.3.8 se carga desde jsDelivr.
 4. Arrastra para orbitar y usa la rueda o un gesto de dos dedos para acercarte. **Pantalla completa** amplía la vista.
 5. Usa **Probar caída** para colocar una figura sobre cada boca y observar cómo cae y descansa por efecto de la simulación. **Redistribuir** devuelve las veinte figuras a las cubiertas en una disposición nueva.
 
@@ -27,11 +27,21 @@ Los módulos son nativos del navegador y se publican como archivos estáticos, s
 
 Pulsa **Comenzar** en VR. Puedes soltar la figura dentro del recipiente o por encima de la boca. El HUD confirma el depósito tras 0,18 s de permanencia, con una tolerancia de 3,5 cm para el colisionador y velocidades residuales admisibles. El centro debe quedar dentro de la planta real del recipiente y la figura debe ocupar una parte suficiente del interior. Cada acierto suma al progreso y cada error confirmado resta un punto de los 20 disponibles. Las caídas fuera de un recipiente no cuentan como intentos.
 
-El cronómetro se pausa al salir u ocultar la sesión, se reanuda al volver y se detiene al llegar a 20 aciertos. Cada recipiente muestra **Pendiente** hasta su quinto acierto. **Reiniciar** genera otra distribución y restaura las métricas.
+El cronómetro local se pausa cuando la sesión XR se oculta o termina desde el visor o el navegador. Se reanuda al volver y se detiene al llegar a 20 aciertos. Cada recipiente muestra **Pendiente** hasta su quinto acierto. **Reiniciar** genera otra distribución y restaura las métricas locales tras confirmar el cierre de un intento activo.
 
 Consulta [PRUEBAS.md](./PRUEBAS.md) para ejecutar la suite y repetir la verificación en Quest 3.
 
 ## Práctica 3.3 · Contrato de integración
+
+El aula usa `https://nexus-xr-proxy.vercel.app` para todas las llamadas REST. `js/api/config-api.js` documenta las direcciones, `cliente-api.js` valida los códigos HTTP y aplica un timeout por solicitud mediante `AbortController`, `cola-eventos.js` administra el FIFO y `gestion-intento.js` coordina el inicio, los resultados y el cierre. `presentacion-api.js` comparte el formato de conexión y resultados entre la portada y el panel VR.
+
+**Comenzar** inicia el reloj local y habilita la actividad tras recibir HTTP 201. Una creación con respuesta perdida puede haber dejado un intento abierto. En ese caso el aula avisa y deja la decisión de volver a pulsar al usuario. Los depósitos confirmados en física se encolan con el contenedor observado y un UUID por depósito. Un error transitorio reintenta la misma solicitud hasta tres veces con esperas de 0,5, 1 y 2 segundos.
+
+**Sincronizar** consulta el histórico y el dashboard si se agotaron los reintentos o hubo un conflicto. Reconcilia los UUID que ya constan en RDS y conserva los que siguen pendientes. Si un error permanente impide registrar un depósito, el marcador indica el problema y retiene la cola, también ante una solicitud de cierre. Antes de finalizar se vacía la cola y se comprueban veinte aciertos oficiales. Una respuesta de cierre perdida se contrasta con el dashboard.
+
+**Reiniciar** y **Salir de VR** solicitan cancelar un intento activo después de sincronizar la cola. El aula pausa las nuevas clasificaciones y conserva el intento si falla el cierre. La pérdida temporal de seguimiento y la salida de la sesión desde el visor conservan el mismo intento. Tras un cierre confirmado, se libera el token. Cerrar o recargar abruptamente la pestaña puede perder el token y cualquier evento pendiente porque solo viven en memoria.
+
+Los aciertos, errores y la precisión oficiales se actualizan con las clasificaciones confirmadas y se reconcilian con el dashboard. El tiempo oficial mostrado corresponde a la última respuesta de RDS e incluye las pausas de XR. El cronómetro local mide actividad y los puntos locales conservan la fórmula `max(0, 20 - errores)`.
 
 El aula se servirá como sitio estático en GitHub Pages con Three.js, WebXR y cannon-es. El monitor será independiente, con HTML5, CSS3, Bootstrap 5 y módulos ES. Ambos consumirán REST por HTTPS mediante Vercel. El monitor se conectará por WSS directamente a EC2.
 

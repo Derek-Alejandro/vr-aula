@@ -1,4 +1,22 @@
-# Pruebas de aceptación · NEXUS XR 3.2 · Etapas 3 a 5
+# Pruebas de aceptación · NEXUS XR
+
+## Práctica 3.3 · REST simulado y emulador WebXR
+
+1. Abre el repositorio del aula con Live Server en el puerto **5500**. En Chrome visita `http://127.0.0.1:5500/?diagnosticoXR=1&apiSimulada=1` y confirma que la portada dice **API simulada**. Este modo se activa explícitamente en loopback y utiliza datos de prueba en memoria. Fuera del modo simulado, **Comenzar** crea un intento real.
+2. En la consola de Chrome ejecuta las dos suites:
+
+```js
+const { ejecutarPruebasLaboratorio } = await import('./js/pruebas-laboratorio.js');
+ejecutarPruebasLaboratorio();
+const { ejecutarPruebasApi } = await import('./js/pruebas-api/pruebas.js');
+await ejecutarPruebasApi();
+```
+
+3. Confirma que la vista muestra **Aula cargada**. Orbita, prueba una caída y redistribuye. Los botones de diagnóstico permiten comprobar **Comenzar** y **Reiniciar** sin visor. Un inicio correcto muestra el ID simulado y un reinicio durante la partida muestra **Intento cancelado**.
+4. Para probar las manos, activa Immersive Web Emulator, elige un perfil Quest con entrada **Hands**, recarga y entra a realidad virtual. Con cada mano apunta, agarra con pinza y suelta una pieza dentro del recipiente. Alterna un acierto y un error. Confirma que el marcador distingue el reloj local y los resultados de la API simulada.
+5. Oculta la sesión o termina la sesión desde el emulador y vuelve a entrar. Comprueba que conserva el ID y retoma el reloj. Luego prueba **Salir de VR** desde el pizarrón para verificar la cancelación explícita. Repite con **Reiniciar**.
+
+La suite REST simula cortes de red, disputas de UUID y respuestas perdidas. El modo Offline de DevTools no provoca esos cortes en el simulador porque este no depende de la red. Las pruebas de escritura contra AWS y la verificación física con Quest 3 requieren su propia sesión autorizada.
 
 ## Suite física en Chrome
 

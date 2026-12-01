@@ -107,6 +107,7 @@ export function crearClasificacion(piezas, recipientes) {
     const tipo = estado === 'completada' ? 'final' : correcto ? 'exito' : 'error';
     aviso = {
       tipo, recipienteId: recipiente.id, piezaId: pieza.id, desde: tiempo(ahora),
+      codigo: pieza.codigo, idContenedor: recipiente.idContenedor,
       texto: tipo === 'final' ? 'Laboratorio completado'
         : correcto ? categoria.nombre + ' · depósito correcto'
           : 'Categoría incorrecta · recupera ' + categoria.nombre.toLowerCase(),
